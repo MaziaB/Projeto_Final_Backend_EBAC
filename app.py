@@ -11,7 +11,7 @@ import redis
 from sqlalchemy import Column, DateTime, Float, Integer, String, Text, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
-URL = os.getenv("URL").rstrip("/")
+URL = os.getenv("URL")
 MEU_USUARIO = os.getenv("MEU_USUARIO")
 MINHA_SENHA = os.getenv("MINHA_SENHA")
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -115,34 +115,24 @@ def hello_world():
 
 
 @app.get("/debug/redis")
-def ver_pokemons_redis(_: HTTPBasicCredentials = Depends(autenticacao_de_usuario)):
+def ver_pokemons_redis(credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario)):
     chaves = redis_client.keys("pokemon:*")
     pokemons = []
 
     for chave in chaves:
         valor = redis_client.get(chave)
         ttl = redis_client.ttl(chave)
-
-        try:
-            valor_parseado = json.loads(valor) if valor is not None else None
-        except json.JSONDecodeError:
-            valor_parseado = valor
-
-        pokemons.append({
-            "chave": chave,
-            "valor": valor_parseado,
-            "ttl": ttl,
-        })
-
-    return pokemons
+        
+        pokemons.append({"chave": chave, "valor": json.loads(valor), "ttl": ttl})
+        
+        return pokemons
 
 
 @app.get("/pokemons")
 async def get_pokemons(
     page: int = 1,
     limit: int = 20,
-    _: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
-):
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario)):
     if page < 1 or limit < 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -168,7 +158,7 @@ async def get_pokemons(
         "total": api_data.get("count", 0),
         "next": f"/pokemons?page={page + 1}&limit={limit}" if api_data.get("next") else None,
         "previous": f"/pokemons?page={page - 1}&limit={limit}" if page > 1 else None,
-        "pokemons": api_data.get("results", []),
+        "pokemons": api_data.get("results", [])
     }
 
     redis_client.setex(cache_key, CACHE_TTL_SECONDS, json.dumps(response_payload))
@@ -179,8 +169,8 @@ async def get_pokemons(
 async def get_pokemon_id(
     pokemon_id: int,
     db: Session = Depends(sessao_db),
-    _: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
-):
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario)):
+
     cache_key = f"pokemon:{pokemon_id}"
     cached = redis_client.get(cache_key)
 

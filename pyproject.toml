@@ -1,0 +1,23 @@
+[project]
+name = "api-pokeapi"
+description = "API de comunicação com a Pokeapi"
+version = "0.1.0"
+requires-python = ">=3.13"
+authors = [
+    {name = "Bruno Moraes", email = "brunommbpro@gmail.com"}
+    ]
+[tool.poetry.dependencies]
+pip = "^26.3"
+fastapi = {extras = ["standard"], version = "^0.162.5"}
+pydantic = "^2.14.3"
+sqlalchemy = "^2.1.8"
+aiosqlite = "^0.22.1"
+redis = "^8.1.0"
+pytest = "^9.2.0"
+asyncio = "^4.0.0"
+pytest-cov = "^7.1.0"
+
+[dependency-groups]
+dev = [
+    "pytest-mock (>=3.17.0,<4.0.0)"
+]
