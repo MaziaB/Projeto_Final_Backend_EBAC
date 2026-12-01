@@ -16,11 +16,6 @@ jobs:
         image: redis:7-alpine
         ports:
           - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     env:
       URL: "https://pokeapi.co/api/v2/pokemon/"
@@ -31,9 +26,6 @@ jobs:
       REDIS_PORT: "6379"
 
     steps:
-      - name: Checkout do repositório
-        uses: actions/checkout@v4
-
       - name: Configurar Python 3.13
         uses: actions/setup-python@v5
         with:
@@ -66,9 +58,6 @@ jobs:
     needs: test
 
     steps:
-      - name: Checkout do repositório
-        uses: actions/checkout@v4
-
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
