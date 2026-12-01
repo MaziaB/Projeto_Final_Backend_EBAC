@@ -26,6 +26,9 @@ jobs:
       REDIS_PORT: "6379"
 
     steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
       - name: Configurar Python 3.13
         uses: actions/setup-python@v5
         with:
@@ -42,7 +45,7 @@ jobs:
         uses: actions/cache@v4
         id: cache-deps
         with:
-          path: .env
+          path: .venv
           key: venv-${{ runner.os }}-${{ hashFiles('**/poetry.lock') }}
 
       - name: Instalar dependências
@@ -58,6 +61,9 @@ jobs:
     needs: test
 
     steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
