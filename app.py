@@ -129,7 +129,7 @@ def ver_pokemons_redis(credentials: HTTPBasicCredentials = Depends(autenticacao_
         
         pokemons.append({"chave": chave, "valor": json.loads(valor), "ttl": ttl})
         
-        return pokemons
+    return pokemons
 
 
 @app.get("/pokemons")
