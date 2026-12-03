@@ -16,7 +16,7 @@ MEU_USUARIO = os.getenv("MEU_USUARIO")
 MINHA_SENHA = os.getenv("MINHA_SENHA")
 DATABASE_URL = os.getenv("DATABASE_URL")
 REDIS_HOST = os.getenv("REDIS_HOST")
-REDIS_PORT = int(os.getenv("REDIS_PORT"))
+REDIS_PORT = os.getenv("REDIS_PORT")
 CACHE_TTL_SECONDS = 300
 
 app = FastAPI(
