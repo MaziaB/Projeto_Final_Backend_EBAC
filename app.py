@@ -211,7 +211,7 @@ async def get_pokemon_id(
     return payload.model_dump()
 
 
-@app.post("/pokemons", status_code=status.HTTP_201_CREATED)
+@app.post("/criar-pokemon", status_code=status.HTTP_201_CREATED)
 def criar_pokemon(
     pokemon: Pokemon,
     db: Session = Depends(sessao_db),
@@ -246,8 +246,8 @@ def criar_pokemon(
     return pokemon.model_dump()
 
 
-@app.put("/pokemons/{pokemon_id}")
-def atualizar_pokemon(
+@app.put("/atualizar-pokemons/{pokemon_id}")
+def atualizar_pokemon_por_id(
     pokemon_id: int,
     dados_atualizados: PokemonUpdate,
     db: Session = Depends(sessao_db),
@@ -286,8 +286,8 @@ def atualizar_pokemon(
     return payload.model_dump()
 
 
-@app.delete("/pokemons/{pokemon_id}", status_code=status.HTTP_200_OK)
-def deletar_pokemon(
+@app.delete("/deletar-pokemon/{pokemon_id}", status_code=status.HTTP_200_OK)
+def deletar_pokemon_por_id(
     pokemon_id: int,
     db: Session = Depends(sessao_db),
     credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
