@@ -62,6 +62,13 @@ class PokemonDB(Base):
     tipo_pokemon = Column(String, index=True, nullable=False)
 
 
+class PokemonUpdate(BaseModel):
+    nome_pokemon: str
+    altura_pokemon: Optional[float] = None
+    peso_pokemon: Optional[float] = None
+    tipo_pokemon: str
+
+
 class Pokemon(BaseModel):
     pokemon_id: int
     nome_pokemon: str
@@ -202,3 +209,104 @@ async def get_pokemon_id(
     )
     salvar_pokemon_redis(pokemon_id, payload)
     return payload.model_dump()
+
+
+@app.post("/pokemons", status_code=status.HTTP_201_CREATED)
+def criar_pokemon(
+    pokemon: Pokemon,
+    db: Session = Depends(sessao_db),
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
+):
+    pokemon_existente = (
+        db.query(PokemonDB)
+        .filter(PokemonDB.pokemon_id == pokemon.pokemon_id)
+        .first()
+    )
+    if pokemon_existente:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Pokémon com este ID já está cadastrado!",
+        )
+
+    novo_pokemon = PokemonDB(
+        pokemon_id=pokemon.pokemon_id,
+        nome_pokemon=pokemon.nome_pokemon,
+        altura_pokemon=pokemon.altura_pokemon,
+        peso_pokemon=pokemon.peso_pokemon,
+        tipo_pokemon=pokemon.tipo_pokemon,
+    )
+
+    db.add(novo_pokemon)
+    db.commit()
+    db.refresh(novo_pokemon)
+
+    # Salva no Redis usando a sua função auxiliar
+    salvar_pokemon_redis(pokemon.pokemon_id, pokemon)
+
+    return pokemon.model_dump()
+
+
+@app.put("/pokemons/{pokemon_id}")
+def atualizar_pokemon(
+    pokemon_id: int,
+    dados_atualizados: PokemonUpdate,
+    db: Session = Depends(sessao_db),
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
+):
+    pokemon_db = (
+        db.query(PokemonDB)
+        .filter(PokemonDB.pokemon_id == pokemon_id)
+        .first()
+    )
+    if not pokemon_db:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Id não cadastrado!",
+        )
+
+    pokemon_db.nome_pokemon = dados_atualizados.nome_pokemon
+    pokemon_db.altura_pokemon = dados_atualizados.altura_pokemon
+    pokemon_db.peso_pokemon = dados_atualizados.peso_pokemon
+    pokemon_db.tipo_pokemon = dados_atualizados.tipo_pokemon
+
+    db.commit()
+    db.refresh(pokemon_db)
+
+    payload = Pokemon(
+        pokemon_id=pokemon_db.pokemon_id,
+        nome_pokemon=pokemon_db.nome_pokemon,
+        altura_pokemon=pokemon_db.altura_pokemon,
+        peso_pokemon=pokemon_db.peso_pokemon,
+        tipo_pokemon=pokemon_db.tipo_pokemon,
+    )
+
+    # Atualiza o cache no Redis
+    salvar_pokemon_redis(pokemon_id, payload)
+
+    return payload.model_dump()
+
+
+@app.delete("/pokemons/{pokemon_id}", status_code=status.HTTP_200_OK)
+def deletar_pokemon(
+    pokemon_id: int,
+    db: Session = Depends(sessao_db),
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
+):
+    pokemon_db = (
+        db.query(PokemonDB)
+        .filter(PokemonDB.pokemon_id == pokemon_id)
+        .first()
+    )
+    if not pokemon_db:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Id não cadastrado!",
+        )
+
+    db.delete(pokemon_db)
+    db.commit()
+
+    # Remove o registro do Redis usando a sua função auxiliar
+    deletar_pokemon_redis(pokemon_id)
+
+    return {"detail": f"Pokémon {pokemon_id} removido com sucesso!"}
