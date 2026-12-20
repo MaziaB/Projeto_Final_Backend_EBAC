@@ -1,0 +1,36 @@
+# Segredos e variáveis de ambiente (nunca devem entrar na imagem)
+.env
+.env.*
+!.env.exemplo
+
+# Banco de dados local
+*.db
+*.sqlite
+*.sqlite3
+
+# Git e documentação
+.git
+.gitignore
+.github
+README.md
+LICENSE
+
+# Python cache e ambientes virtuais
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Testes e cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Docker e arquivos de IDE
+Dockerfile
+docker-compose.yml
+.dockerignore
+.vscode/
+.idea/
