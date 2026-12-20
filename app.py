@@ -17,6 +17,7 @@ MINHA_SENHA = os.getenv("MINHA_SENHA")
 DATABASE_URL = os.getenv("DATABASE_URL")
 REDIS_HOST = os.getenv("REDIS_HOST")
 REDIS_PORT = os.getenv("REDIS_PORT")
+REDIS_URL = os.getenv("REDIS_URL")
 CACHE_TTL_SECONDS = 300
 
 app = FastAPI(
@@ -32,8 +33,6 @@ engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
-REDIS_URL = os.getenv("REDIS_URL")
-
 if REDIS_URL:
     redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 else:
@@ -43,13 +42,6 @@ else:
         db=0,
         decode_responses=True,
     )
-
-class PokeCache(Base):
-    __tablename__ = "Cache_Pokemon"
-
-    cache_key = Column(String, primary_key=True)
-    data = Column(Text, nullable=False)
-    expires_at = Column(DateTime, nullable=True)
 
 
 class PokemonDB(Base):
@@ -175,23 +167,16 @@ async def get_pokemons(
     redis_client.setex(cache_key, CACHE_TTL_SECONDS, json.dumps(response_payload))
     return response_payload
 
-
 @app.get("/pokemons/{pokemon_id}")
-async def get_pokemon_id(
+def get_pokemon_id(
     pokemon_id: int,
     db: Session = Depends(sessao_db),
-    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario)):
-
+    credentials: HTTPBasicCredentials = Depends(autenticacao_de_usuario),
+):
     cache_key = f"pokemon:{pokemon_id}"
     cached = redis_client.get(cache_key)
-
     if cached:
         return json.loads(cached)
-
-    async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(URL)
-            response.raise_for_status()
-            payload = response.json()
 
     pokemon = db.query(PokemonDB).filter(PokemonDB.pokemon_id == pokemon_id).first()
     if not pokemon:
