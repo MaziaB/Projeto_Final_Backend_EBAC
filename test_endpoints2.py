@@ -44,7 +44,6 @@ class FakeRedis:
 
 
 class FakeResponse:
-    """Simula a resposta HTTP do httpx sem usar unittest."""
 
     def __init__(self, json_data):
         self._json_data = json_data
@@ -95,39 +94,39 @@ def pokemon_payload():
 
 
 def test_hello_world(client):
-    res = client.get("/")
-    assert res.status_code == 200
-    assert res.json() == {"Hello": "World"}
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"Hello": "World"}
 
 
 def test_acesso_sem_autenticacao_retorna_401(client):
-    res = client.get("/pokemons")
-    assert res.status_code == 401
+    response = client.get("/pokemons")
+    assert response.status_code == 401
 
 
 def test_credenciais_invalidas_retorna_401(client):
-    res = client.get("/debug/redis", auth=("admin", "senha_errada"))
-    assert res.status_code == 401
-    assert res.json()["detail"] == "Usuário ou senha incorretos!"
+    response = client.get("/debug/redis", auth=("admin", "senha_errada"))
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Usuário ou senha incorretos!"
 
 
 def test_crud_completo_pokemon(client, fake_redis, pokemon_payload):
-    res_post = client.post("/criar-pokemon", json=pokemon_payload, auth=AUTH)
-    assert res_post.status_code == 201
-    assert res_post.json() == pokemon_payload
+    response_post = client.post("/criar-pokemon", json=pokemon_payload, auth=AUTH)
+    assert response_post.status_code == 201
+    assert response_post.json() == pokemon_payload
     assert fake_redis.get("pokemon:25") is not None
 
-    res_dup = client.post("/criar-pokemon", json=pokemon_payload, auth=AUTH)
-    assert res_dup.status_code == 400
+    response_dup = client.post("/criar-pokemon", json=pokemon_payload, auth=AUTH)
+    assert response_dup.status_code == 400
 
-    res_get = client.get("/pokemons/25", auth=AUTH)
-    assert res_get.status_code == 200
-    assert res_get.json() == pokemon_payload
+    response_get = client.get("/pokemons/25", auth=AUTH)
+    assert response_get.status_code == 200
+    assert response_get.json() == pokemon_payload
 
-    res_debug = client.get("/debug/redis", auth=AUTH)
-    assert res_debug.status_code == 200
-    assert len(res_debug.json()) == 1
-    assert res_debug.json()[0]["chave"] == "pokemon:25"
+    response_debug = client.get("/debug/redis", auth=AUTH)
+    assert response_debug.status_code == 200
+    assert len(response_debug.json()) == 1
+    assert response_debug.json()[0]["chave"] == "pokemon:25"
 
     atualizacao = {
         "nome_pokemon": "raichu",
@@ -135,26 +134,26 @@ def test_crud_completo_pokemon(client, fake_redis, pokemon_payload):
         "peso_pokemon": 30.0,
         "tipo_pokemon": "electric",
     }
-    res_put = client.put("/atualizar-pokemons/25", json=atualizacao, auth=AUTH)
-    assert res_put.status_code == 200
-    assert res_put.json()["nome_pokemon"] == "raichu"
+    response_put = client.put("/atualizar-pokemons/25", json=atualizacao, auth=AUTH)
+    assert response_put.status_code == 200
+    assert response_put.json()["nome_pokemon"] == "raichu"
 
-    res_del = client.delete("/deletar-pokemon/25", auth=AUTH)
-    assert res_del.status_code == 200
+    response_del = client.delete("/deletar-pokemon/25", auth=AUTH)
+    assert response_del.status_code == 200
     assert fake_redis.get("pokemon:25") is None
 
-    res_del_404 = client.delete("/deletar-pokemon/25", auth=AUTH)
-    assert res_del_404.status_code == 404
+    response_del_404 = client.delete("/deletar-pokemon/25", auth=AUTH)
+    assert response_del_404.status_code == 404
 
 
 def test_get_pokemon_inexistente_retorna_404(client):
-    res = client.get("/pokemons/9999", auth=AUTH)
-    assert res.status_code == 404
-    assert res.json()["detail"] == "Id não cadastrado!"
+    response = client.get("/pokemons/9999", auth=AUTH)
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Id não cadastrado!"
 
 
 def test_atualizar_pokemon_inexistente_retorna_404(client):
-    res = client.put(
+    response = client.put(
         "/atualizar-pokemons/9999",
         json={
             "nome_pokemon": "mew",
@@ -164,13 +163,13 @@ def test_atualizar_pokemon_inexistente_retorna_404(client):
         },
         auth=AUTH,
     )
-    assert res.status_code == 404
+    assert response.status_code == 404
 
 
 @pytest.mark.parametrize("page,limit", [(0, 10), (1, 0), (-1, 5)])
 def test_get_pokemons_paginacao_invalida(client, page, limit):
-    res = client.get(f"/pokemons?page={page}&limit={limit}", auth=AUTH)
-    assert res.status_code == 400
+    response = client.get(f"/pokemons?page={page}&limit={limit}", auth=AUTH)
+    assert response.status_code == 400
 
 
 def test_get_pokemons_com_fake_pokeapi(client, monkeypatch):
@@ -188,10 +187,10 @@ def test_get_pokemons_com_fake_pokeapi(client, monkeypatch):
 
     monkeypatch.setattr(app_module.httpx.AsyncClient, "get", fake_get)
 
-    res = client.get("/pokemons?page=1&limit=2", auth=AUTH)
+    response = client.get("/pokemons?page=1&limit=2", auth=AUTH)
 
-    assert res.status_code == 200
-    data = res.json()
+    assert response.status_code == 200
+    data = response.json()
     assert data["page"] == 1
     assert data["limit"] == 2
     assert len(data["pokemons"]) == 2
